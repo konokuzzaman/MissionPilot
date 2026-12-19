@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission Pilot rover 3D model</title>
+<meta name="claude:search" content="An interactive 3D model of a small two-wheel robot rover that turns slowly on a stage. Drag to spin it, zoom in, show part labels or pull the parts apart in an exploded view. Clear acrylic chassis, yellow gear motors, black wheels, a breadboard with a microcontroller, ultrasonic sensors and a camera board at the front.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eceef0,#141619);--ink:light-dark(#111316,#eef0f2);--mute:light-dark(#5b6167,#9aa1a8);--acc:#ffc400;--panel:light-dark(#ffffffd9,#1d2024d9);--line:light-dark(#d5d9dd,#2c3036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:fixed;top:0;left:0;right:0;padding:18px 20px 0;pointer-events:none;z-index:2;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-family:Archivo;font-stretch:112%;font-weight:800;font-size:clamp(26px,4.4vw,44px);line-height:1.05}
+h1 span{color:var(--acc)}
+header p{margin:6px 0 0;color:var(--mute);font-size:15px;max-width:46ch}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage canvas:active{cursor:grabbing}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1}
+.lab{position:absolute;transform:translate(-50%,-100%);font-size:13px;font-weight:600;white-space:nowrap;background:var(--panel);border:1px solid var(--line);padding:3px 8px;border-radius:6px;backdrop-filter:blur(6px)}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:var(--ink);opacity:.5}
+nav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:2;background:var(--panel);border:1px solid var(--line);padding:8px;border-radius:14px;backdrop-filter:blur(8px);max-width:calc(100% - 24px)}
+nav button{font:600 15px Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+nav button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+</style>
+<header>
+  <div>
+    <h1>Mission Pilot <span>rover</span></h1>
+    <p>Clean 3D model of the build. Drag to turn it, scroll or pinch to zoom.</p>
+  </div>
+</header>
+<div id="load">Loading the 3D model…</div>
+<div id="stage"></div>
+<div id="labels"></div>
+<nav>
+  <button id="bSpin" aria-pressed="true">Auto spin</button>
+  <button id="bLab" aria-pressed="false">Labels</button>
+  <button id="bExp" aria-pressed="false">Exploded view</button>
+  <button id="bTop">Top</button>
+  <button id="bSide">Side</button>
+  <button id="bFront">Front</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// ---------- scene ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+document.getElementById('load').remove();
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 500);
+camera.position.set(34, 26, 38);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4.5, 0);
+controls.enableDamping = true;
+controls.minDistance = 18;
+controls.maxDistance = 110;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 1.4;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404650, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.95);
+key.position.set(18, 34, 16);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 });
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfd4ff, 0.45);
+rim.position.set(-22, 14, -20);
+scene.add(rim);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// ---------- materials ----------
+const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.55, metalness: 0.05 }, o));
+const mat = {
+  acrylic: M(0xc9925a, { transparent: true, opacity: 0.72, roughness: 0.25 }),
+  yellow: M(0xffc400, { roughness: 0.45 }),
+  tyre: M(0x1b1c1e, { roughness: 0.9 }),
+  silver: M(0xc9ced4, { metalness: 0.85, roughness: 0.28 }),
+  white: M(0xf3f4f2, { roughness: 0.5 }),
+  milky: M(0xe8ecee, { roughness: 0.35 }),
+  black: M(0x16181b, { roughness: 0.6 }),
+  pcbBlue: M(0x1d4fa3, { roughness: 0.5 }),
+  pcbRed: M(0xb4232c, { roughness: 0.5 }),
+  pcbBlack: M(0x202226, { roughness: 0.5 }),
+  pcbPurple: M(0x5a3a9a, { roughness: 0.5 }),
+  gold: M(0xd8b04a, { metalness: 0.8, roughness: 0.3 }),
+  term: M(0x2f7fe0, { roughness: 0.45 }),
+  copper: M(0xb87333, { metalness: 0.7, roughness: 0.35 }),
+  glass: M(0x0b0d10, { metalness: 0.3, roughness: 0.1 }),
+  red: M(0xd9262c), blueRail: M(0x2a62d6)
+};
+
+function box(w, h, d, m, x = 0, y = 0, z = 0, parent) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  g.position.set(x, y, z); g.castShadow = true; g.receiveShadow = true;
+  (parent || scene).add(g); return g;
+}
+function cyl(r, h, m, x = 0, y = 0, z = 0, parent, seg = 32, axis = 'y') {
+  const g = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m);
+  if (axis === 'x') g.rotation.z = Math.PI / 2;
+  if (axis === 'z') g.rotation.x = Math.PI / 2;
+  g.position.set(x, y, z); g.castShadow = true; g.receiveShadow = true;
+  (parent || scene).add(g); return g;
+}
+function group(x = 0, y = 0, z = 0, parent) {
+  const g = new THREE.Group(); g.position.set(x, y, z); (parent || scene).add(g); return g;
+}
+
+// Every part sits in its own group, so the exploded view can move it.
+// x = right(+)/left(-), y = up, z = front(+)/back(-). Units: cm.
+const parts = [];
+function part(name, g, explode) { g.userData.home = g.position.clone(); g.userData.ex = new THREE.Vector3(...explode); g.userData.name = name; parts.push(g); return g; }
+
+const DECK_Y = 4.2;   // top of the chassis plate
+
+// ---------- chassis: rounded clear acrylic plate ----------
+{
+  const s = new THREE.Shape();
+  const L = 11, W = 6.6, r = 2.4;
+  s.moveTo(-W + r, -L); s.lineTo(W - r, -L); s.quadraticCurveTo(W, -L, W, -L + r);
+  s.lineTo(W, L - 4); s.quadraticCurveTo(W, L, 0, L + 0.6); s.quadraticCurveTo(-W, L, -W, L - 4);
+  s.lineTo(-W, -L + r); s.quadraticCurveTo(-W, -L, -W + r, -L);
+  // mounting holes
+  for (const [hx, hz] of [[-4.5, 6], [4.5, 6], [-4.5, -2], [4.5, -2], [-2, 9], [2, 9], [0, -8]]) {
+    const h = new THREE.Path(); h.absarc(hx, hz, 0.35, 0, Math.PI * 2, true); s.holes.push(h);
+  }
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: false, curveSegments: 24 });
+  geo.rotateX(Math.PI / 2);
+  const plate = new THREE.Mesh(geo, mat.acrylic);
+  plate.position.y = DECK_Y; plate.castShadow = true; plate.receiveShadow = true;
+  part('Acrylic chassis', group(), [0, 0, 0]).add(plate);
+}
+
+// ---------- TT gear motors + wheels ----------
+function motorAndWheel(side) {
+  const g = part(side < 0 ? 'Left motor + wheel' : 'Right motor + wheel', group(side * 4.2, DECK_Y - 1.35, -5.2), [side * 4, -1.5, 0]);
+  // yellow gearbox
+  box(2.0, 2.2, 6.6, mat.yellow, 0, 0, 0.4, g);
+  box(2.0, 1.0, 1.2, mat.yellow, 0, 1.1, -0.8, g);
+  // silver motor can + white clip at the back
+  cyl(1.0, 2.6, mat.silver, 0, 0, -3.9, g, 28, 'z');
+  box(2.1, 2.3, 0.9, mat.white, 0, 0, -3.6, g);
+  // axle
+  cyl(0.28, 2.6, mat.white, side * 1.6, 0, 1.6, g, 12, 'x');
+  // wheel
+  const w = group(side * 3.4, 0, 1.6, g);
+  cyl(3.3, 2.5, mat.tyre, 0, 0, 0, w, 48, 'x');                // tyre
+  for (const e of [-1.27, 1.27]) {                              // rounded tyre shoulders
+    const sh = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.25, 10, 48), mat.tyre);
+    sh.rotation.y = Math.PI / 2; sh.position.x = e; w.add(sh);
+  }
+  for (let i = 0; i < 30; i++) {                               // tread blocks on the outside
+    const a = i / 30 * Math.PI * 2;
+    for (const tx of [-0.62, 0.62]) {
+      const t = box(1.0, 0.16, 0.42, mat.tyre, tx, Math.cos(a) * 3.36, Math.sin(a) * 3.36, w);
+      t.rotation.x = a + (tx > 0 ? 0.25 : -0.25);
+    }
+  }
+  cyl(2.15, 2.62, mat.yellow, 0, 0, 0, w, 40, 'x');            // yellow rim
+  cyl(0.6, 2.9, mat.yellow, 0, 0, 0, w, 20, 'x');              // hub
+  cyl(1.75, 2.7, M(0xe0a800), 0, 0, 0, w, 40, 'x');            // darker recess
+  for (let i = 0; i < 5; i++) {                                // 5 spokes on the outside
+    const sp = box(0.3, 1.5, 0.55, mat.yellow, side * 1.36, 0, 0, w);
+    sp.geometry.translate(0, 0.85, 0); sp.rotation.x = i / 5 * Math.PI * 2;
+  }
+  return g;
+}
+motorAndWheel(-1); motorAndWheel(1);
+
+// ---------- front swivel caster ----------
+{
+  const g = part('Swivel caster', group(0, DECK_Y - 0.15, 8.6), [0, -2.5, 2]);
+  box(3.2, 0.2, 3.2, mat.silver, 0, 0, 0, g);                  // top plate
+  cyl(0.9, 0.5, mat.silver, 0, -0.4, 0, g);                    // swivel bearing
+  box(0.15, 2.4, 2.2, mat.silver, 0.85, -1.6, -0.5, g);        // fork sides
+  box(0.15, 2.4, 2.2, mat.silver, -0.85, -1.6, -0.5, g);
+  box(1.85, 0.15, 2.2, mat.silver, 0, -0.5, -0.5, g);
+  cyl(1.3, 1.4, mat.milky, 0, -2.75, -1.0, g, 32, 'x');         // white wheel
+  cyl(0.35, 1.9, mat.silver, 0, -2.75, -1.0, g, 12, 'x');
+}
+
+// ---------- L298N under the chassis (rear) ----------
+{
+  const g = part('L298N motor driver', group(0, DECK_Y - 0.9, -8.6), [0, -3.5, -3]);
+  box(4.3, 0.16, 4.3, mat.pcbRed, 0, 0.3, 0, g);
+  // heatsink fins (hang down)
+  for (let i = 0; i < 7; i++) box(0.16, 1.7, 2.2, mat.black, -1.5 + i * 0.5, -0.6, -1.1, g);
+  box(3.4, 0.25, 2.3, mat.black, 0, 0.12, -1.1, g);
+  // blue screw terminals
+  for (const [tx, tz] of [[-1.8, 1.4], [1.8, 1.4], [0, 1.85]]) box(1.1, 0.85, 0.75, mat.term, tx, -0.25, tz, g);
+  cyl(0.35, 0.9, mat.black, -0.9, -0.3, 0.6, g);              // capacitors
+  cyl(0.35, 0.9, mat.black, 0.9, -0.3, 0.6, g);
+}
+
+// ---------- battery pack (black box) on the deck ----------
+const batt = part('3S battery pack', group(0, DECK_Y + 1.05, -1.2), [0, 2.5, 0]);
+box(7.4, 2.1, 12.5, mat.black, 0, 0, 0, batt);
+box(7.6, 0.25, 12.7, mat.pcbBlack, 0, 1.08, 0, batt);
+
+// ---------- breadboard with the STM32 Blue Pill ----------
+function boardTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f4f4f1'; x.fillRect(0, 0, 512, 1024);
+  x.fillStyle = '#d43a3a'; x.fillRect(22, 10, 4, 1004); x.fillRect(486, 10, 4, 1004);
+  x.fillStyle = '#2f62d6'; x.fillRect(70, 10, 4, 1004); x.fillRect(438, 10, 4, 1004);
+  x.fillStyle = '#e6e6e2'; x.fillRect(246, 10, 20, 1004);            // centre channel
+  x.fillStyle = '#4a4a48';
+  for (let r = 0; r < 60; r++) {
+    const y = 20 + r * 16.6;
+    for (const cx of [36, 52, 456, 472]) if (r % 6 !== 5) x.fillRect(cx, y, 5, 5);
+    for (let k = 0; k < 5; k++) { x.fillRect(100 + k * 28, y, 6, 6); x.fillRect(286 + k * 28, y, 6, 6); }
+  }
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+}
+const bb = part('Breadboard', group(0, DECK_Y + 2.15 + 0.5, -0.6), [0, 5, 0]);
+{
+  const top = new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: 0.7 });
+  const side = M(0xefefeb, { roughness: 0.7 });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.95, 16.5), [side, side, top, side, side, side]);
+  b.castShadow = true; b.receiveShadow = true; bb.add(b);
+}
+
+// STM32 Blue Pill: blue board, black chip, two header rows, yellow jumpers, white USB
+const stm = part('STM32 Blue Pill', group(0, 0.75, -4.4, bb), [0, 4, 0]);
+{
+  box(2.3, 0.16, 5.3, mat.pcbBlue, 0, 0.12, 0, stm);
+  const chip = box(0.95, 0.18, 0.95, mat.black, 0, 0.29, 0.3, stm); chip.rotation.y = Math.PI / 4;
+  box(0.75, 0.32, 0.6, mat.silver, 0, 0.32, 2.45, stm);           // micro USB
+  box(0.45, 0.14, 0.5, mat.white, 0.55, 0.27, -1.3, stm);          // reset button
+  box(0.35, 0.22, 0.22, mat.yellow, -0.45, 0.33, -1.0, stm);       // BOOT jumpers
+  box(0.35, 0.22, 0.22, mat.yellow, -0.45, 0.33, -1.5, stm);
+  cyl(0.11, 0.06, M(0x3bd14a, { emissive: 0x2ecc40, emissiveIntensity: 1.3 }), 0.6, 0.23, 1.6, stm, 12);  // PC13 LED
+  for (let i = 0; i < 20; i++) for (const sx of [-1.0, 1.0]) {
+    box(0.22, 0.25, 0.22, mat.black, sx, -0.08, -2.4 + i * 0.254, stm);
+  }
+}
+
+// HC-05 Bluetooth on the breadboard
+const hc = part('HC-05 Bluetooth', group(-1.2, 0.75, 2.2, bb), [-4, 4, 0]);
+{
+  box(1.6, 0.14, 3.7, mat.pcbBlue, 0, 0.1, 0, hc);
+  box(1.3, 0.12, 2.6, mat.pcbBlue, 0, 0.22, -0.3, hc);
+  box(0.9, 0.1, 0.9, mat.black, 0, 0.32, -0.6, hc);
+  box(1.2, 0.05, 0.7, mat.gold, 0, 0.3, 1.2, hc);                  // antenna trace
+  box(1.4, 0.5, 0.25, mat.black, 0, 0.05, -1.95, hc);
+}
+
+// MPU6050 (GY-521) on the breadboard
+const mpu = part('MPU6050 gyro', group(1.25, 0.75, 4.2, bb), [4, 4, 0]);
+{
+  box(1.6, 0.14, 2.0, mat.pcbBlue, 0, 0.1, 0, mpu);
+  box(0.42, 0.12, 0.42, mat.black, 0, 0.23, 0.1, mpu);
+  box(1.6, 0.5, 0.25, mat.black, 0, 0.05, -1.05, mpu);
+}
+
+// two LM2596 buck converters on the deck sides
+function buck(side, z) {
+  const g = part('LM2596 5V buck', group(side * 5.0, DECK_Y + 0.25, z), [side * 3.5, 1, 0]);
+  box(2.1, 0.14, 4.3, mat.pcbBlue, 0, 0, 0, g);
+  cyl(0.55, 0.65, mat.black, 0, 0.42, 0.6, g);                     // coil
+  box(0.9, 0.5, 0.7, mat.black, 0, 0.32, -0.6, g);                 // regulator
+  box(0.45, 0.6, 0.6, M(0x2a63c9), 0.55, 0.37, -1.5, g);           // trim pot
+  cyl(0.12, 0.2, mat.gold, 0.55, 0.75, -1.5, g, 10);
+  cyl(0.32, 0.6, mat.black, -0.6, 0.38, 1.55, g);
+  return g;
+}
+buck(-1, -6.5); buck(1, -6.5);
+
+// ---------- front: two HC-SR04 + ESP32-CAM ----------
+function sonar(side) {
+  const g = part(side < 0 ? 'HC-SR04 left' : 'HC-SR04 right', group(side * 3.9, DECK_Y + 1.2, 10.0), [side * 2.5, 2, 4]);
+  g.rotation.y = side * 0.28;
+  box(4.5, 2.0, 0.16, mat.pcbBlue, 0, 0, 0, g);
+  for (const sx of [-1.3, 1.3]) {
+    cyl(0.8, 1.2, mat.silver, sx, 0, 0.65, g, 32, 'z');
+    cyl(0.62, 0.05, M(0x2b2d30, { roughness: 0.95 }), sx, 0, 1.26, g, 32, 'z');
+  }
+  box(0.9, 0.5, 0.35, mat.silver, 0, -0.35, 0.22, g);             // crystal
+  for (let i = 0; i < 4; i++) box(0.12, 0.6, 0.12, mat.gold, -0.38 + i * 0.25, 1.2, -0.05, g);
+  box(1.1, 0.3, 0.3, mat.black, 0, 0.95, -0.05, g);
+  box(4.5, 0.18, 1.0, mat.acrylic, 0, -1.05, -0.4, g);            // little bracket
+  return g;
+}
+sonar(-1); sonar(1);
+
+const cam = part('ESP32-CAM', group(0, DECK_Y + 1.75, 10.3), [0, 3.5, 5]);
+{
+  box(2.7, 3.5, 0.25, mat.pcbBlack, 0, 0, 0, cam);               // camera board (standing)
+  box(2.7, 0.9, 1.6, mat.pcbBlack, 0, -1.95, -0.6, cam);         // MB base
+  box(1.0, 0.9, 0.5, mat.silver, 0.7, -2.15, -1.25, cam);        // USB
+  box(0.85, 0.85, 0.45, mat.black, 0, 0.4, 0.35, cam);           // lens holder
+  cyl(0.28, 0.3, mat.glass, 0, 0.4, 0.68, cam, 24, 'z');
+  box(1.6, 1.4, 0.06, mat.silver, 0, -0.85, 0.16, cam);          // shield can
+  cyl(0.14, 0.08, M(0xffffff, { emissive: 0xfff2c0, emissiveIntensity: 0.6 }), -0.9, -0.6, 0.18, cam, 12, 'z'); // flash LED
+}
+
+// power switch on the side
+const sw = part('Power switch', group(-6.2, DECK_Y + 0.5, 2.5), [-3, 0, 0]);
+box(0.9, 0.9, 1.5, mat.black, 0, 0, 0, sw);
+const rk = box(0.6, 0.3, 1.0, mat.red, 0, 0.55, 0.1, sw); rk.rotation.x = 0.18;
+
+// ---------- tidy wiring (a few neat cable runs, colour-coded) ----------
+const wires = part('Wiring', group(), [0, 3, 0]);
+function wire(points, color) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.09, 8, false), M(color, { roughness: 0.4 }));
+  m.castShadow = true; wires.add(m);
+}
+const T = DECK_Y + 3.9;   // breadboard top surface
+// sonar cables
+wire([[-3.6, DECK_Y + 2.3, 9.6], [-3.0, T + 1.0, 7.5], [-1.9, T + 0.4, 4.5], [-1.9, T, 2.8]], 0xff7a00);
+wire([[-3.3, DECK_Y + 2.3, 9.5], [-2.6, T + 1.3, 7.2], [-1.6, T + 0.4, 4.2], [-1.6, T, 3.2]], 0xffd000);
+wire([[3.6, DECK_Y + 2.3, 9.6], [3.0, T + 1.0, 7.5], [1.9, T + 0.4, 5.5], [1.9, T, 3.0]], 0x2f80ff);
+wire([[3.3, DECK_Y + 2.3, 9.5], [2.6, T + 1.3, 7.2], [1.6, T + 0.4, 5.2], [1.6, T, 3.4]], 0x9b51e0);
+// motor driver IN1-IN4 from the Blue Pill, down the back
+for (const [i, c] of [[0, 0x27ae60], [1, 0xeb5757], [2, 0xf2f2f2], [3, 0x828282]]) {
+  const x = -0.6 + i * 0.4;
+  wire([[x, T, -5.6], [x, T + 1.2, -8.0], [x * 1.4, DECK_Y + 1.6, -10.6], [x, DECK_Y - 0.4, -10.4], [x, DECK_Y - 0.6, -8.0]], c);
+}
+// power leads
+wire([[-5.0, DECK_Y + 0.5, -4.4], [-3.0, T + 0.8, -3.5], [-2.7, T, -1.5]], 0xd9262c);
+wire([[5.0, DECK_Y + 0.5, -4.4], [3.0, T + 0.8, -3.5], [2.7, T, -1.5]], 0x111111);
+// motor leads under the deck
+wire([[-4.2, DECK_Y - 0.6, -9.2], [-2.6, DECK_Y - 1.6, -9.6], [-1.6, DECK_Y - 1.2, -7.0]], 0xd9262c);
+wire([[4.2, DECK_Y - 0.6, -9.2], [2.6, DECK_Y - 1.6, -9.6], [1.6, DECK_Y - 1.2, -7.0]], 0xd9262c);
+
+// ---------- labels ----------
+const labelsEl = document.getElementById('labels');
+const labelTargets = [
+  ['STM32 Blue Pill', stm, [0, 0.9, 0]], ['Breadboard', bb, [0, 0.6, 6.5]], ['HC-05 Bluetooth', hc, [0, 0.7, 0]],
+  ['MPU6050 gyro', mpu, [0, 0.7, 0]], ['ESP32-CAM', cam, [0, 2.2, 0]], ['HC-SR04 left', parts.find(p => p.userData.name === 'HC-SR04 left'), [0, 1.6, 0]],
+  ['HC-SR04 right', parts.find(p => p.userData.name === 'HC-SR04 right'), [0, 1.6, 0]], ['3S battery pack', batt, [0, 1.2, -5.5]],
+  ['L298N driver', parts.find(p => p.userData.name === 'L298N motor driver'), [0, -1.6, 0]],
+  ['TT gear motor', parts.find(p => p.userData.name === 'Right motor + wheel'), [0, 1.3, -2]],
+  ['Swivel caster', parts.find(p => p.userData.name === 'Swivel caster'), [0, -3.8, 0]],
+  ['5V buck', parts.find(p => p.userData.name === 'LM2596 5V buck' && p.position.x < 0), [0, 0.9, 0]]
+];
+labelsEl.innerHTML = labelTargets.map(([t]) => `<div class="lab" hidden>${t}</div>`).join('');
+const labEls = [...labelsEl.children];
+let showLabels = false;
+const v = new THREE.Vector3();
+function placeLabels() {
+  const r = renderer.domElement.getBoundingClientRect();
+  labelTargets.forEach(([, obj, off], i) => {
+    const el = labEls[i];
+    if (!showLabels || !obj) { el.hidden = true; return; }
+    obj.localToWorld(v.set(...off));
+    v.project(camera);
+    el.hidden = v.z > 1;
+    el.style.left = ((v.x + 1) / 2 * r.width) + 'px';
+    el.style.top = ((1 - v.y) / 2 * r.height - 14) + 'px';
+  });
+}
+
+// ---------- exploded view ----------
+let explodeTarget = 0, explode = 0;
+
+// ---------- camera presets ----------
+let fly = null;
+function goTo(pos) {
+  fly = { from: camera.position.clone(), to: new THREE.Vector3(...pos), t: 0 };
+  setSpin(false);
+}
+
+// ---------- UI ----------
+const bSpin = document.getElementById('bSpin'), bLab = document.getElementById('bLab'), bExp = document.getElementById('bExp');
+function setSpin(on) { controls.autoRotate = on; bSpin.setAttribute('aria-pressed', on); }
+bSpin.addEventListener('click', () => setSpin(!controls.autoRotate));
+bLab.addEventListener('click', () => { showLabels = !showLabels; bLab.setAttribute('aria-pressed', showLabels); });
+bExp.addEventListener('click', () => { explodeTarget = explodeTarget ? 0 : 1; bExp.setAttribute('aria-pressed', !!explodeTarget); });
+document.getElementById('bTop').addEventListener('click', () => goTo([0.01, 62, 0.5]));
+document.getElementById('bSide').addEventListener('click', () => goTo([52, 9, 0]));
+document.getElementById('bFront').addEventListener('click', () => goTo([0, 12, 50]));
+renderer.domElement.addEventListener('pointerdown', () => { fly = null; });
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) setSpin(false);
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.position.multiplyScalar(1); // keep
+  camera.fov = w < h ? 46 : 32;
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+// ---------- loop ----------
+function tick() {
+  explode += (explodeTarget - explode) * 0.08;
+  for (const p of parts) p.position.copy(p.userData.home).addScaledVector(p.userData.ex, explode);
+  if (fly) {
+    fly.t = Math.min(1, fly.t + 0.035);
+    const e = fly.t < 0.5 ? 2 * fly.t * fly.t : 1 - (-2 * fly.t + 2) ** 2 / 2;
+    camera.position.lerpVectors(fly.from, fly.to, e);
+    if (fly.t >= 1) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  placeLabels();
+  requestAnimationFrame(tick);
+}
+window.__rover = { scene, floor, renderer, camera, controls, parts };
+tick();
+}
+</script>
+</body>
+</html>

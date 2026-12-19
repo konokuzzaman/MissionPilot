@@ -1,0 +1,29 @@
+# Android
+android_app/.gradle/
+android_app/build/
+android_app/app/build/
+android_app/local.properties
+android_app/.idea/
+android_app/.tools/
+android_app/.gradle-dist/
+android_app/*.apk
+*.iml
+.cxx/
+captures/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+mission_telemetry_log.csv
+
+# Arduino build output
+*.bin
+*.elf
+*.hex
+build/
+
+# OS
+.DS_Store
+Thumbs.db
