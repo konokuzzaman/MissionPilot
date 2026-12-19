@@ -23,6 +23,11 @@ mission_telemetry_log.csv
 *.elf
 *.hex
 build/
+# ...but keep the ready-to-flash files
+!hex/
+!hex/**/
+!hex/**/*.hex
+!hex/*.bin
 
 # OS
 .DS_Store
